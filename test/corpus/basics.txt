@@ -1,0 +1,318 @@
+==================
+Functions, types, and error handling
+==================
+
+use valk.fs
+
+union ReadError {
+    missing
+    failed(String)
+}
+
++ fn read_text(path: local &[u8]) String !ReadError {
+    let data = fs.read(path) ! throw .failed("read failed")
+    return data
+}
+
+---
+
+(source_file
+  (use_declaration
+    (qualified_identifier
+      (identifier)
+      (identifier)))
+  (union_declaration
+    name: (identifier)
+    (union_variant
+      name: (identifier))
+    (union_variant
+      name: (identifier)
+      (type
+        (type_identifier
+          (qualified_identifier
+            (identifier))))))
+  (function_declaration
+    (visibility)
+    name: (identifier)
+    (parameter_list
+      (parameter
+        name: (identifier)
+        type: (type
+          (modifier_type
+            (type
+              (slice_type
+                (type
+                  (primitive_type))))))))
+    return_type: (type
+      (type_identifier
+        (qualified_identifier
+          (identifier))))
+    (error_spec
+      (type
+        (type_identifier
+          (qualified_identifier
+            (identifier)))))
+    (block
+      (let_statement
+        name: (identifier)
+        value: (expression
+          (error_handling_expression
+            (expression
+              (call_expression
+                function: (expression
+                  (member_expression
+                    object: (expression
+                      (primary_expression
+                        (identifier)))
+                    property: (identifier)))
+                (argument_list
+                  (argument
+                    (expression
+                      (primary_expression
+                        (identifier)))))))
+            (throw_statement
+              (expression
+                (call_expression
+                  function: (expression
+                    (primary_expression
+                      (dot_shorthand
+                        (identifier))))
+                  (argument_list
+                    (argument
+                      (expression
+                        (primary_expression
+                          (string_literal
+                            (string_content))))))))))))
+      (return_statement
+        (expression
+          (primary_expression
+            (identifier)))))))
+
+==================
+Valk 0.11 ergonomics: arrow closures, local struct, inferred match, lock mut
+==================
+
+local struct Span {
+    text: local &[u8]
+}
+
+fn demo(items: Array[int], shared: atomic RwLock[int]) int {
+    let doubled = items.map(fn(x) => x * 2)
+    lock mut shared as v {
+        v += 1
+    }
+    return match doubled.length {
+        0 => 0
+        default => 1
+    }
+}
+
+---
+
+(source_file
+  (struct_declaration
+    name: (identifier)
+    (class_body
+      (field_declaration
+        name: (identifier)
+        type: (type
+          (modifier_type
+            (type
+              (slice_type
+                (type
+                  (primitive_type)))))))))
+  (function_declaration
+    name: (identifier)
+    (parameter_list
+      (parameter
+        name: (identifier)
+        type: (type
+          (generic_type
+            (type_identifier
+              (qualified_identifier
+                (identifier)))
+            (type
+              (primitive_type)))))
+      (parameter
+        name: (identifier)
+        type: (type
+          (modifier_type
+            (type
+              (generic_type
+                (type_identifier
+                  (qualified_identifier
+                    (identifier)))
+                (type
+                  (primitive_type))))))))
+    return_type: (type
+      (primitive_type))
+    (block
+      (let_statement
+        name: (identifier)
+        value: (expression
+          (call_expression
+            function: (expression
+              (member_expression
+                object: (expression
+                  (primary_expression
+                    (identifier)))
+                property: (identifier)))
+            (argument_list
+              (argument
+                (expression
+                  (closure_expression
+                    (parameter_list
+                      (parameter
+                        name: (identifier)))
+                    (expression
+                      (binary_expression
+                        (expression
+                          (primary_expression
+                            (identifier)))
+                        (expression
+                          (primary_expression
+                            (number_literal))))))))))))
+      (lock_statement
+        target: (primary_expression
+          (identifier))
+        binding: (identifier)
+        body: (block
+          (expression_statement
+            (expression
+              (assignment_expression
+                left: (expression
+                  (primary_expression
+                    (identifier)))
+                right: (expression
+                  (primary_expression
+                    (number_literal))))))))
+      (return_statement
+        (expression
+          (match_expression
+            value: (member_expression
+              object: (expression
+                (primary_expression
+                  (identifier)))
+              property: (identifier))
+            (match_arm
+              pattern: (expression
+                (primary_expression
+                  (number_literal)))
+              body: (expression_statement
+                (expression
+                  (primary_expression
+                    (number_literal)))))
+            (match_arm
+              body: (expression_statement
+                (expression
+                  (primary_expression
+                    (number_literal)))))))))))
+
+==================
+Each borrows, ranges, value scopes, field tags, and tests
+==================
+
+class User {
+    id: int `json: "user_id"`
+}
+
+test "demo" {
+    let items = .{ 1, 2, 3 }
+    each items as mut &item, i {
+        item += i
+    }
+    let val = <{
+        return "count=%{items.length:04d}"
+    }
+    assert(val.length > 0)
+}
+
+---
+
+(source_file
+  (class_declaration
+    name: (identifier)
+    (class_body
+      (field_declaration
+        name: (identifier)
+        type: (type
+          (primitive_type))
+        (field_tag
+          (backtick_tag
+            (tag_entry
+              key: (identifier)
+              value: (string_literal
+                (string_content))))))))
+  (test_declaration
+    name: (string_literal
+      (string_content))
+    (block
+      (let_statement
+        name: (identifier)
+        value: (expression
+          (dot_initializer
+            (literal_entry
+              (expression
+                (primary_expression
+                  (number_literal))))
+            (literal_entry
+              (expression
+                (primary_expression
+                  (number_literal))))
+            (literal_entry
+              (expression
+                (primary_expression
+                  (number_literal)))))))
+      (each_statement
+        iterable: (primary_expression
+          (identifier))
+        (each_binding
+          (identifier))
+        (each_binding
+          (identifier))
+        body: (block
+          (expression_statement
+            (expression
+              (assignment_expression
+                left: (expression
+                  (primary_expression
+                    (identifier)))
+                right: (expression
+                  (primary_expression
+                    (identifier))))))))
+      (let_statement
+        name: (identifier)
+        value: (expression
+          (value_scope_expression
+            (return_statement
+              (expression
+                (primary_expression
+                  (string_literal
+                    (string_content)
+                    (string_interpolation
+                      (expression
+                        (member_expression
+                          object: (expression
+                            (primary_expression
+                              (identifier)))
+                          property: (identifier)))
+                      (format_specifier)))))))))
+      (expression_statement
+        (expression
+          (call_expression
+            function: (expression
+              (primary_expression
+                (identifier)))
+            (argument_list
+              (argument
+                (expression
+                  (binary_expression
+                    (expression
+                      (member_expression
+                        object: (expression
+                          (primary_expression
+                            (identifier)))
+                        property: (identifier)))
+                    (expression
+                      (primary_expression
+                        (number_literal)))))))))))))

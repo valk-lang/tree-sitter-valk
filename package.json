@@ -1,0 +1,13 @@
+{
+  "name": "tree-sitter-valk",
+  "version": "0.1.0",
+  "description": "Tree-sitter grammar for the Valk programming language",
+  "license": "MIT",
+  "scripts": {
+    "generate": "tree-sitter generate",
+    "test": "tree-sitter test"
+  },
+  "devDependencies": {
+    "tree-sitter-cli": "^0.25.0"
+  }
+}
