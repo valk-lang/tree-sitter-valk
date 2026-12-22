@@ -1,6 +1,6 @@
 # tree-sitter-valk
 
-[Tree-sitter](https://tree-sitter.github.io/) grammar and highlight/locals/indents queries for the [Valk](https://valk-lang.dev) programming language (0.11).
+[Tree-sitter](https://tree-sitter.github.io/) grammar and highlight/locals/indents queries for the [Valk](https://valk-lang.dev) programming language (0.12).
 
 ## Usage
 

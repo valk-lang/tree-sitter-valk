@@ -316,3 +316,194 @@ test "demo" {
                     (expression
                       (primary_expression
                         (number_literal)))))))))))))
+
+==================
+Valk 0.12 syntax: value scopes, deref, scoped @unsafe, ??, flags
+==================
+
+fn demo(counter: mut &int, pred: local fn(int)(bool), opt: ?int) int $cold {
+    counter.* += 1
+    let pair: [int x 2] = { 1, 2 }
+    let x = {
+        if $likely(pred(counter.*)) {
+            <-- 10
+        }
+        let n = opt ?? return 0
+        <- n + pair[0]
+    }
+    @unsafe(mem.free(raw.@offset(4)))
+    @unsafe : counter.* = x
+    return @unsafe { <- x }
+}
+
+---
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    (parameter_list
+      (parameter
+        name: (identifier)
+        type: (type
+          (modifier_type
+            (type
+              (borrow_type
+                (type
+                  (primitive_type)))))))
+      (parameter
+        name: (identifier)
+        type: (type
+          (modifier_type
+            (type
+              (function_type
+                (type
+                  (primitive_type))
+                (type
+                  (primitive_type)))))))
+      (parameter
+        name: (identifier)
+        type: (type
+          (nullable_type
+            (type
+              (primitive_type))))))
+    return_type: (type
+      (primitive_type))
+    (compiler_flag
+      (flag_name))
+    (block
+      (expression_statement
+        (expression
+          (assignment_expression
+            left: (expression
+              (deref_expression
+                operand: (expression
+                  (primary_expression
+                    (identifier)))))
+            right: (expression
+              (primary_expression
+                (number_literal))))))
+      (let_statement
+        name: (identifier)
+        type: (type
+          (fixed_array_type
+            (type
+              (primitive_type))
+            (expression
+              (primary_expression
+                (number_literal)))))
+        value: (expression
+          (brace_initializer
+            (literal_entry
+              (expression
+                (primary_expression
+                  (number_literal))))
+            (literal_entry
+              (expression
+                (primary_expression
+                  (number_literal)))))))
+      (let_statement
+        name: (identifier)
+        value: (expression
+          (value_scope_expression
+            (if_statement
+              condition: (call_expression
+                function: (expression
+                  (primary_expression
+                    (flag_name)))
+                (argument_list
+                  (argument
+                    (expression
+                      (call_expression
+                        function: (expression
+                          (primary_expression
+                            (identifier)))
+                        (argument_list
+                          (argument
+                            (expression
+                              (deref_expression
+                                operand: (expression
+                                  (primary_expression
+                                    (identifier))))))))))))
+              consequence: (block
+                (yield_statement
+                  (expression
+                    (primary_expression
+                      (number_literal))))))
+            (let_statement
+              name: (identifier)
+              value: (expression
+                (null_coalesce_expression
+                  (expression
+                    (primary_expression
+                      (identifier)))
+                  (return_statement
+                    (expression
+                      (primary_expression
+                        (number_literal)))))))
+            (yield_statement
+              (expression
+                (binary_expression
+                  (expression
+                    (primary_expression
+                      (identifier)))
+                  (expression
+                    (index_expression
+                      object: (expression
+                        (primary_expression
+                          (identifier)))
+                      (expression
+                        (primary_expression
+                          (number_literal)))))))))))
+      (expression_statement
+        (expression
+          (unsafe_expression
+            (intrinsic_name)
+            (argument_list
+              (argument
+                (expression
+                  (call_expression
+                    function: (expression
+                      (member_expression
+                        object: (expression
+                          (primary_expression
+                            (identifier)))
+                        property: (identifier)))
+                    (argument_list
+                      (argument
+                        (expression
+                          (call_expression
+                            function: (expression
+                              (member_expression
+                                object: (expression
+                                  (primary_expression
+                                    (identifier)))
+                                property: (intrinsic_name)))
+                            (argument_list
+                              (argument
+                                (expression
+                                  (primary_expression
+                                    (number_literal))))))))))))))))
+      (expression_statement
+        (expression
+          (unsafe_expression
+            (intrinsic_name)
+            (expression_statement
+              (expression
+                (assignment_expression
+                  left: (expression
+                    (deref_expression
+                      operand: (expression
+                        (primary_expression
+                          (identifier)))))
+                  right: (expression
+                    (primary_expression
+                      (identifier)))))))))
+      (return_statement
+        (expression
+          (unsafe_expression
+            (intrinsic_name)
+            (block
+              (yield_statement
+                (expression
+                  (primary_expression
+                    (identifier)))))))))))

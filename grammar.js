@@ -1,5 +1,5 @@
 /**
- * @file Tree-sitter grammar for the Valk programming language (0.11)
+ * @file Tree-sitter grammar for the Valk programming language (0.12)
  * @license MIT
  */
 
@@ -111,14 +111,17 @@ module.exports = grammar({
     global_declaration: $ => seq(
       optional($.visibility),
       optional(choice('extern', 'export')),
-      optional('shared'),
-      'global',
+      choice(
+        seq(optional('shared'), 'global'),
+        'shared',
+      ),
       field('name', $.identifier),
       optional(seq(':', field('type', $.type))),
       optional(choice(
         seq('(', field('value', $.expression), ')'),
         seq('=', field('value', $.expression)),
       )),
+      repeat($.compiler_flag),
       optional(';'),
     ),
 
@@ -436,6 +439,7 @@ module.exports = grammar({
       'i8', 'i16', 'i32', 'i64', 'int',
       'f32', 'f64', 'float',
       'ptr', 'cstring', 'fnptr', 'SELF',
+      /[uif](8|16|32|64)x(2|4|8|16|32|64)/,
     ),
 
     type_identifier: $ => $.qualified_identifier,
@@ -484,6 +488,7 @@ module.exports = grammar({
       $.directive,
       $.let_statement,
       $.return_statement,
+      $.yield_statement,
       $.throw_statement,
       $.break_statement,
       $.continue_statement,
@@ -515,6 +520,11 @@ module.exports = grammar({
     return_statement: $ => prec.right(seq(
       'return',
       optional(commaSep1Strict($.expression)),
+    )),
+
+    yield_statement: $ => prec.right(seq(
+      choice('<-', '<--'),
+      $.expression,
     )),
 
     throw_statement: $ => prec.right(seq(
@@ -583,15 +593,19 @@ module.exports = grammar({
       $.postfix_expression,
       $.call_expression,
       $.member_expression,
+      $.deref_expression,
       $.index_expression,
       $.is_expression,
       $.error_handling_expression,
+      $.null_coalesce_expression,
       $.null_or_exit_expression,
+      $.unsafe_expression,
       $.co_expression,
       $.await_expression,
       $.copy_clone_expression,
       $.match_expression,
       $.value_scope_expression,
+      $.brace_initializer,
       $.closure_expression,
       $.dot_initializer,
     ),
@@ -600,6 +614,7 @@ module.exports = grammar({
       $.identifier,
       prec(-1, alias(choice('copy', 'clone', 'type', 'value', 'mode', 'group', 'set', 'get'), $.identifier)),
       $.intrinsic_name,
+      $.flag_name,
       $.this_expression,
       $.number_literal,
       $.string_literal,
@@ -627,7 +642,7 @@ module.exports = grammar({
 
     dot_shorthand: $ => prec(PREC.MEMBER, seq('.', $.identifier)),
 
-    parenthesized_expression: $ => seq('(', $.expression, ')'),
+    parenthesized_expression: $ => seq('(', commaSep1($.expression), ')'),
 
     assignment_expression: $ => prec.right(PREC.ASSIGN, seq(
       field('left', $.expression),
@@ -644,7 +659,6 @@ module.exports = grammar({
     )),
 
     binary_expression: $ => choice(
-      prec.left(PREC.COALESCE, seq($.expression, '??', $.expression)),
       prec.left(PREC.OR, seq($.expression, '||', $.expression)),
       prec.left(PREC.AND, seq($.expression, '&&', $.expression)),
       prec.left(PREC.BIT_OR, seq($.expression, '|', $.expression)),
@@ -693,6 +707,11 @@ module.exports = grammar({
       field('property', choice($._var_name, $.intrinsic_name, $.flag_name)),
     )),
 
+    deref_expression: $ => prec.left(PREC.MEMBER, seq(
+      field('operand', $.expression),
+      '.*',
+    )),
+
     index_expression: $ => prec.left(PREC.CALL, seq(
       field('object', $.expression),
       '[',
@@ -710,6 +729,7 @@ module.exports = grammar({
     _handler_body: $ => choice(
       $.block,
       $.return_statement,
+      $.yield_statement,
       $.throw_statement,
       $.break_statement,
       $.continue_statement,
@@ -721,10 +741,25 @@ module.exports = grammar({
       seq($.expression, '!', $._handler_body),
     )),
 
+    null_coalesce_expression: $ => prec.left(PREC.COALESCE, seq(
+      $.expression,
+      '??',
+      $._handler_body,
+    )),
+
     null_or_exit_expression: $ => prec.left(PREC.COALESCE, seq(
       $.expression,
       '?!',
       $._handler_body,
+    )),
+
+    unsafe_expression: $ => prec.right(PREC.UNARY, seq(
+      alias('@unsafe', $.intrinsic_name),
+      choice(
+        $.block,
+        seq(':', $._statement),
+        $.argument_list,
+      ),
     )),
 
     co_expression: $ => prec.right(PREC.UNARY, seq('co', $.expression)),
@@ -751,10 +786,9 @@ module.exports = grammar({
       optional(','),
     ),
 
-    value_scope_expression: $ => seq(
-      '<{',
-      repeat($._statement),
-      '}',
+    value_scope_expression: $ => choice(
+      seq('<{', repeat($._statement), '}'),
+      prec(-1, seq('{', repeat($._statement), '}')),
     ),
 
     closure_expression: $ => seq(
@@ -769,9 +803,18 @@ module.exports = grammar({
     ),
 
     struct_literal: $ => prec.dynamic(1, seq(
-      field('type', choice($.type_identifier, $.generic_type)),
+      field('type', choice($.type_identifier, $.generic_type, $.fixed_array_type)),
       '{',
       optional(optCommaSep1($.literal_entry)),
+      '}',
+    )),
+
+    brace_initializer: $ => prec.dynamic(-1, seq(
+      '{',
+      choice(
+        seq($.expression, '...'),
+        seq($.literal_entry, ',', optional(optCommaSep1($.literal_entry))),
+      ),
       '}',
     )),
 
@@ -784,6 +827,7 @@ module.exports = grammar({
     literal_entry: $ => choice(
       seq(field('key', $.expression), '=>', field('value', $.expression)),
       seq(field('name', $.identifier), ':', field('value', $.expression)),
+      seq($.expression, '...'),
       $.expression,
     ),
 
